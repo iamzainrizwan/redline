@@ -3,8 +3,7 @@
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 A public repo that only runs on Zain's machine: commit and push straight to main, no PRs and no
-worktree branches left lying around. It was split out of `~/rice` (history included) on 2026-11-10 as
-rice-bar and renamed redline the same day.
+worktree branches left lying around.
 
 ## Commands
 
@@ -50,9 +49,8 @@ rice-bar and renamed redline the same day.
 - Out-of-process helpers: `bin/buds` (Python, the Nothing/CMF Bluetooth protocol) is run by
   `buds.js` for the buds card. `bin/redline-osd` writes `stamp\ticon\ttext` to
   `$XDG_RUNTIME_DIR/redline-osd`, which `osd.js` watches with a file monitor.
-- Runtime env vars (README "Environment" table), used mostly by the test to inject fakes:
-  `REDLINE_TAG`, `REDLINE_HELM`, `REDLINE_BUDS`, `REDLINE_UPOWER_BUS=session`, `REDLINE_HOT_PERCENT`, `REDLINE_OSD_FILE`. Every new
-  env var or test mode goes in the README.
+- Runtime env vars (`REDLINE_*`) are listed in the README's "Environment" table, mostly there so
+  the test can inject fakes. Every new env var or test mode goes in the README.
 
 ## Style
 
