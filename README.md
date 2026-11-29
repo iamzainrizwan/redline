@@ -35,7 +35,7 @@ Left to right:
 - **Device batteries:** `hp 80%  ms 15%`, any Bluetooth or wireless device
   UPower knows about. Red at 20% or below.
 - **Battery:** `bat 64% 3:12` on battery with the time left, `chg` while
-  charging, hidden on mains.
+  charging, hidden on mains and above 90%.
 - **live / rec 0:42 / mic off:** loud red blocks while the screen is shared or
   recorded (click to stop) and while the mic is muted. `mic <apps>` names
   whatever is listening to a microphone. These replace GNOME's own small

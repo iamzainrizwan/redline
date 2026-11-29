@@ -1,6 +1,8 @@
 // bat 87% 3:12 — UPower's display device. "bat" on battery (time to empty),
-// "chg" while charging (time to full). Hidden on mains when not charging
-// (full, or held by a charge threshold), and on machines with no battery.
+// "chg" while charging (time to full). Hidden above HIDE_ABOVE percent, on
+// mains when not charging (full, or held by a charge threshold), and on
+// machines with no battery. Above HIDE_ABOVE also covers firmware that reports
+// "discharging" while plugged in and idling down from 100.
 // Red-bright on battery at or below LOW_PERCENT.
 // Replaces quick settings' battery icon (extension.js hides it).
 import Gio from 'gi://Gio';
@@ -12,6 +14,7 @@ import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import {addPair, isCancelled, UPOWER_BUS} from './util.js';
 
 const LOW_PERCENT = 20;
+const HIDE_ABOVE = 90;
 
 // org.freedesktop.UPower.Device State
 const CHARGING = 1;
@@ -64,7 +67,7 @@ class Battery extends PanelMenu.Button {
         const percent = Math.round(this._get('Percentage') ?? 0);
         const state = this._get('State');
         const onBattery = state === DISCHARGING || state === PENDING_DISCHARGE;
-        if (!onBattery && state !== CHARGING) {
+        if (percent > HIDE_ABOVE || (!onBattery && state !== CHARGING)) {
             this.hide();
             return;
         }
