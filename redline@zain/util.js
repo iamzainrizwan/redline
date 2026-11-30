@@ -127,6 +127,25 @@ export function appName(binary) {
     return binary.toLowerCase().replace(/[-.]bin$/, '');
 }
 
+// ALSA programs reach PipeWire through its plugin, which names them
+// "PipeWire ALSA [prog]" and sets no binary
+const ALSA_CLIENT = /^(?:PipeWire ALSA|ALSA plug-in)(?: \[(.+)\])?$/;
+// binaries with unhelpful names
+const ALIASES = [
+    [/^\d+\.\d+\.\d+$/, 'claude'], // Claude Code's binary is named by its version
+    [/^soloist$/, 'spotify'], // Spotify's playback daemon (Swiftify plays through it)
+];
+
+// The short name for a PipeWire stream, from pactl's properties
+export function streamName(props) {
+    const alsa = ALSA_CLIENT.exec(props['application.name'] ?? '');
+    let name = alsa
+        ? alsa[1] ?? props['application.process.binary'] ?? 'alsa'
+        : props['application.process.binary'] ?? props['application.name'] ?? 'app';
+    name = appName(name);
+    return ALIASES.find(([re]) => re.test(name))?.[1] ?? name;
+}
+
 export async function pactl(...args) {
     const proc = Gio.Subprocess.new(['pactl', '-f', 'json', ...args],
         Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE);
@@ -134,4 +153,16 @@ export async function pactl(...args) {
     if (!proc.get_successful())
         throw new Error(`pactl ${args.join(' ')} failed`);
     return JSON.parse(stdout);
+}
+
+// pactl's streams ('sink-inputs', 'source-outputs'), each with its client's
+// properties filled in underneath its own: an ALSA-plugin stream only carries
+// the binary and pid on its client
+export async function pactlStreams(kind) {
+    const [streams, clients] = await Promise.all([pactl('list', kind), pactl('list', 'clients')]);
+    const byIndex = new Map(clients.map(c => [String(c.index), c.properties ?? {}]));
+    return streams.map(s => ({
+        ...s,
+        properties: {...byIndex.get(String(s.client)) ?? {}, ...s.properties ?? {}},
+    }));
 }

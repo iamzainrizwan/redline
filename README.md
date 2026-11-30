@@ -28,7 +28,8 @@ Left to right:
   `— App Name` cut. Hover a cut-off title to see all of it.
 - **Now playing:** whatever MPRIS player is playing (Spotify, a browser tab,
   mpv). The artist is dropped when it won't fit. Click to play or pause,
-  scroll to skip, middle-click to jump to its window, and hover for a card
+  scroll to skip, Shift+scroll for that player's own volume (GNOME's OSD
+  shows the level), middle-click to jump to its window, and hover for a card
   with art, album and a progress bar.
 - **cpu / mem:** an alert, not a readout. They show only at 85% or above
   (CPU has to stay there for 6 s, so a page load doesn't flash it).
@@ -45,7 +46,8 @@ Left to right:
   light, mic or notification icons, Wi-Fi only when the signal is poor, volume
   only when muted. Under the volume slider, one slider per app playing
   sound (named by its binary: `librewolf`, `spotify`, `discord`); click the
-  name to mute that app.
+  name to mute that app. Split toggles (Wi-Fi, Bluetooth) are one flat colour,
+  without GNOME's lighter arrow half.
 
 It also pops GNOME's OSD box (the volume one) when the keyboard layout
 changes, and when a script asks it to with [`redline-osd`](#redline-osd).

@@ -15,7 +15,7 @@ import St from 'gi://St';
 import {QuickSlider} from 'resource:///org/gnome/shell/ui/quickSettings.js';
 import {getMixerControl} from 'resource:///org/gnome/shell/ui/status/volume.js';
 
-import {appName, pactl} from './util.js';
+import {appName, pactlStreams, streamName} from './util.js';
 
 // apps that only open a stream to draw a meter or play feedback
 const SKIP_APPS = ['org.gnome.VolumeControl', 'org.PulseAudio.pavucontrol',
@@ -149,17 +149,17 @@ export class AppMixer {
         const streams = this._control.get_sink_inputs()
             .filter(s => !s.is_event_stream && !SKIP_APPS.includes(s.get_application_id()));
         // pactl knows the binary ("Chromium" → discord); Gvc only the app name
-        let binaries = new Map();
+        let names = new Map();
         try {
-            binaries = new Map((await pactl('list', 'sink-inputs')).map(i => [i.index,
-                i.properties?.['application.process.binary'] ?? i.properties?.['application.name']]));
+            names = new Map((await pactlStreams('sink-inputs'))
+                .map(i => [i.index, streamName(i.properties)]));
         } catch (e) {}
         if (this._destroyed)
             return;
 
         const groups = new Map();
         for (const s of streams) {
-            const name = appName(binaries.get(s.get_index()) ?? s.get_name() ?? 'app');
+            const name = names.get(s.get_index()) ?? appName(s.get_name() ?? 'app');
             if (!SKIP_APPS.includes(name))
                 groups.set(name, [...groups.get(name) ?? [], s]);
         }
@@ -183,4 +183,58 @@ export class AppMixer {
             grid.set_child_below_sibling(slider, this._anchor);
         }
     }
+}
+
+function parentPid(pid) {
+    try {
+        const [, bytes] = GLib.file_get_contents(`/proc/${pid}/stat`);
+        // "pid (comm) state ppid ...": comm may hold spaces, so after the last ')'
+        const stat = new TextDecoder().decode(bytes);
+        return Number(stat.slice(stat.lastIndexOf(')') + 2).split(' ')[1]) || 0;
+    } catch (e) {
+        return 0;
+    }
+}
+
+// pid, or one of its ancestors, is root (a browser's audio runs in a child)
+function descends(pid, root) {
+    for (let i = 0; pid > 1 && i < 16; i++, pid = parentPid(pid)) {
+        if (pid === root)
+            return true;
+    }
+    return false;
+}
+
+// The playback streams of an MPRIS player, and its app's name: by process (the player's pid or
+// a child of it), else by name for sandboxed players, whose bus pid is a
+// proxy's (flatpak Spotify: bus org.mpris.MediaPlayer2.spotify, binary
+// spotify). names are lowercase guesses from the bus name and DesktopEntry.
+export async function playerStreams(pid, names) {
+    const inputs = await pactlStreams('sink-inputs');
+    const pidOf = i => Number(i.properties['pipewire.sec.pid'] ??
+        i.properties['application.process.id'] ?? 0);
+    let matched = pid ? inputs.filter(i => descends(pidOf(i), pid)) : [];
+    if (!matched.length)
+        matched = inputs.filter(i => names.includes(streamName(i.properties)));
+    const indices = new Set(matched.map(i => i.index));
+    return {
+        name: matched.length ? streamName(matched[0].properties) : '',
+        streams: getMixerControl().get_sink_inputs().filter(s => indices.has(s.get_index())),
+    };
+}
+
+// Nudge streams' volume by step (a fraction of 100%), all to the first's
+// level; returns the new level (0..1)
+export function nudgeVolume(streams, step) {
+    const max = getMixerControl().get_vol_max_norm();
+    const [first] = streams;
+    const now = first.is_muted ? 0 : first.volume / max;
+    const level = Math.clamp(Math.round((now + step) * 20) / 20, 0, 1);
+    for (const s of streams) {
+        s.volume = level * max;
+        s.push_volume();
+        if (s.is_muted !== (level === 0))
+            s.change_is_muted(level === 0);
+    }
+    return level;
 }

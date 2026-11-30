@@ -161,6 +161,27 @@ export default class RedlineExtension extends Extension {
         });
     }
 
+    // GNOME lightens each split toggle's arrow half with a brightness effect,
+    // so a checked toggle reads as two reds; flat, the 1px divider is enough
+    _flattenToggleArrows(qs) {
+        const grid = qs.menu._grid;
+        const flattened = new Set();
+        const flatten = item => {
+            const effect = item._menuButton?.get_effects()
+                .find(fx => fx instanceof Clutter.BrightnessContrastEffect);
+            if (effect?.enabled) {
+                effect.enabled = false;
+                flattened.add(effect);
+            }
+        };
+        grid.get_children().forEach(flatten);
+        const id = grid.connect('child-added', (_grid, item) => flatten(item));
+        this._ungates.push(() => {
+            grid.disconnect(id);
+            flattened.forEach(fx => (fx.enabled = true));
+        });
+    }
+
     _quietQuickSettings(attempt = 0) {
         const qs = Main.panel.statusArea.quickSettings;
         if (qs._system) {
@@ -177,6 +198,7 @@ export default class RedlineExtension extends Extension {
                     icon => !GOOD_NETWORK.test(icon)));
             }
             this._addQuickSettingsHandle(qs);
+            this._flattenToggleArrows(qs);
             // per-app volume sliders under the output one
             const mixer = new AppMixer(qs);
             this._ungates.push(() => mixer.destroy());

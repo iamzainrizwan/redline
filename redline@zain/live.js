@@ -19,7 +19,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import {getMixerControl} from 'resource:///org/gnome/shell/ui/status/volume.js';
 
-import {addPair, appName, pactl} from './util.js';
+import {addPair, appName, pactl, pactlStreams, streamName} from './util.js';
 
 // apps that show up as recording only because they draw an input meter
 // (GNOME skips the same two)
@@ -174,7 +174,7 @@ class MicInUse extends PanelMenu.Button {
         let names;
         try {
             const [outputs, sources] = await Promise.all([
-                pactl('list', 'source-outputs'), pactl('list', 'short', 'sources')]);
+                pactlStreams('source-outputs'), pactl('list', 'short', 'sources')]);
             const mics = new Set(sources
                 .filter(s => !s.name.endsWith('.monitor')).map(s => s.index));
             names = outputs
@@ -182,8 +182,7 @@ class MicInUse extends PanelMenu.Button {
                 .map(o => o.properties ?? {})
                 .filter(p => !METER_APPS.includes(p['application.id']) &&
                     !METER_APPS.includes(p['application.process.binary']))
-                .map(p => appName(p['application.process.binary'] ??
-                    p['application.name'] ?? 'app'));
+                .map(streamName);
         } catch (e) {
             // no pactl: fall back to the mixer's own (vaguer) stream names
             names = this._control.get_source_outputs()

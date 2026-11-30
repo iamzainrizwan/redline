@@ -5,8 +5,9 @@
 // still too long.
 // Hover for a card with art, title, artist, album, a progress bar and the
 // time (1:30 … 6:07).
-// Click to play/pause, scroll to skip, middle-click to jump to the player's
-// window. Same source as cmatrix-saver's bar.
+// Click to play/pause, scroll to skip, Shift+scroll for that player's own
+// volume (its app's streams, with GNOME's OSD), middle-click to jump to the
+// player's window. Same source as cmatrix-saver's bar.
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -18,8 +19,10 @@ import St from 'gi://St';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import {getMixerControl} from 'resource:///org/gnome/shell/ui/status/volume.js';
 
 import {isCancelled, placeUnder, truncate} from './util.js';
+import {nudgeVolume, playerStreams} from './mixer.js';
 
 const MPRIS_PREFIX = 'org.mpris.MediaPlayer2.';
 const MPRIS_PATH = '/org/mpris/MediaPlayer2';
@@ -28,6 +31,11 @@ const MAX_CHARS = 40;
 const ARTIST_TITLE_CHARS = 20;
 const ICON = ''; // nf-fa-music
 const ART_SIZE = 64;
+const VOLUME_STEP = 0.05;
+// reuse a player's streams for a burst of scrolling, not a pactl run a notch
+const STREAMS_TTL_MS = 3000;
+// players whose audio comes from another app's binary (see util.js ALIASES)
+const PLAYER_APPS = {swiftify: 'spotify'};
 const TEXT_WIDTH = 230; // the card's text column; the title wraps at this
 const CARD_TITLE_CHARS = 120; // about 5 wrapped lines, so a runaway title can't fill the screen
 
@@ -93,6 +101,32 @@ function clock(us) {
 // elapsed and length under its two ends.
 // Position isn't announced by MPRIS signals, so it's polled once a second
 // while the card is up.
+// The process behind a bus name (for a flatpak, its D-Bus proxy's), or 0
+async function busPid(name) {
+    try {
+        const [pid] = (await Gio.DBus.session.call('org.freedesktop.DBus', '/org/freedesktop/DBus',
+            'org.freedesktop.DBus', 'GetConnectionUnixProcessID',
+            new GLib.Variant('(s)', [name]), new GLib.VariantType('(u)'),
+            Gio.DBusCallFlags.NONE, 1000, null)).deepUnpack();
+        return pid;
+    } catch {
+        return 0;
+    }
+}
+
+// The player's DesktopEntry ("librewolf", "com.spotify.Client"), or ''
+async function desktopEntry(name) {
+    try {
+        const [value] = (await Gio.DBus.session.call(name, MPRIS_PATH,
+            'org.freedesktop.DBus.Properties', 'Get',
+            new GLib.Variant('(ss)', ['org.mpris.MediaPlayer2', 'DesktopEntry']),
+            new GLib.VariantType('(v)'), Gio.DBusCallFlags.NONE, 1000, null)).deepUnpack();
+        return value.unpack();
+    } catch {
+        return '';
+    }
+}
+
 class TrackCard {
     constructor(button) {
         this._button = button;
@@ -320,6 +354,7 @@ class NowPlaying extends PanelMenu.Button {
         });
         this.connect('scroll-event', (_actor, event) => this._onScroll(event));
         this.connect('destroy', () => {
+            this._destroyed = true;
             this._cancellable.cancel();
             if (this._fitIdle)
                 GLib.source_remove(this._fitIdle);
@@ -403,13 +438,7 @@ class NowPlaying extends PanelMenu.Button {
     // browsers (the usual player) don't implement it. Returns which it did.
     async _raise(name) {
         const bus = Gio.DBus.session;
-        let pid = 0;
-        try {
-            [pid] = (await bus.call('org.freedesktop.DBus', '/org/freedesktop/DBus',
-                'org.freedesktop.DBus', 'GetConnectionUnixProcessID',
-                new GLib.Variant('(s)', [name]), new GLib.VariantType('(u)'),
-                Gio.DBusCallFlags.NONE, 1000, null)).deepUnpack();
-        } catch {}
+        const pid = await busPid(name);
         const title = this._players.get(name)?.get_cached_property('Metadata')
             ?.deepUnpack()['xesam:title']?.unpack() ?? '';
         const window = playerWindow(pid, title);
@@ -422,24 +451,54 @@ class NowPlaying extends PanelMenu.Button {
         return 'raise';
     }
 
+    async _nudgeVolume(up) {
+        const name = this._current()?.proxy.get_name();
+        if (!name)
+            return;
+        const live = new Set(getMixerControl().get_sink_inputs());
+        let cache = this._volumeStreams;
+        if (cache?.bus !== name || GLib.get_monotonic_time() - cache.at > STREAMS_TTL_MS * 1000 ||
+            !cache.streams.every(s => live.has(s))) {
+            const [pid, entry] = await Promise.all([busPid(name), desktopEntry(name)]);
+            const names = [name.slice(MPRIS_PREFIX.length).split('.')[0], entry,
+                entry.split('.').at(-1)].map(s => s.toLowerCase()).filter(Boolean);
+            names.push(...names.map(s => PLAYER_APPS[s]).filter(Boolean));
+            cache = {bus: name, ...await playerStreams(pid, names)};
+            this._volumeStreams = cache;
+        }
+        cache.at = GLib.get_monotonic_time();
+        if (this._destroyed || !cache.streams.length)
+            return;
+        const level = nudgeVolume(cache.streams, up ? VOLUME_STEP : -VOLUME_STEP);
+        const icon = level === 0 ? 'audio-volume-muted-symbolic'
+            : `audio-volume-${level < 0.34 ? 'low' : level < 0.67 ? 'medium' : 'high'}-symbolic`;
+        Main.osdWindowManager.show(-1, Gio.ThemedIcon.new(icon),
+            `${cache.name ? `${cache.name} ` : ''}${Math.round(level * 100)}%`, level, 1);
+    }
+
     _call(method) {
         this._current()?.proxy.call(method, null, Gio.DBusCallFlags.NONE, -1, null, null);
     }
 
     _onScroll(event) {
+        const shift = (event.get_state() & Clutter.ModifierType.SHIFT_MASK) !== 0;
+        // scroll skips; Shift+scroll is volume (up is louder)
+        const act = forward => shift
+            ? this._nudgeVolume(!forward).catch(e => logError(e, 'redline: player volume'))
+            : this._call(forward ? 'Next' : 'Previous');
         switch (event.get_scroll_direction()) {
         case Clutter.ScrollDirection.UP:
-            this._call('Previous');
+            act(false);
             return Clutter.EVENT_STOP;
         case Clutter.ScrollDirection.DOWN:
-            this._call('Next');
+            act(true);
             return Clutter.EVENT_STOP;
         case Clutter.ScrollDirection.SMOOTH: {
             // touchpads: one skip per full notch's worth of scrolling
             const [, dy] = event.get_scroll_delta();
             this._scrollDelta += dy;
             if (Math.abs(this._scrollDelta) >= 1) {
-                this._call(this._scrollDelta > 0 ? 'Next' : 'Previous');
+                act(this._scrollDelta > 0);
                 this._scrollDelta = 0;
             }
             return Clutter.EVENT_STOP;
