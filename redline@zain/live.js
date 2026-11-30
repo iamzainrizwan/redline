@@ -10,7 +10,6 @@
 // microphone right now (red-bright names, no block); it replaces GNOME's
 // orange mic privacy icon.
 import Clutter from 'gi://Clutter';
-import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Meta from 'gi://Meta';
@@ -20,9 +19,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import {getMixerControl} from 'resource:///org/gnome/shell/ui/status/volume.js';
 
-import {addPair} from './util.js';
-
-Gio._promisify(Gio.Subprocess.prototype, 'communicate_utf8_async');
+import {addPair, appName, pactl} from './util.js';
 
 // apps that show up as recording only because they draw an input meter
 // (GNOME skips the same two)
@@ -129,20 +126,6 @@ class MicOff extends Tag {
         this.text = this._source?.is_muted ? 'mic off' : '';
     }
 });
-
-// "Discord" → "discord", "zen-bin" → "zen"
-function appName(binary) {
-    return binary.toLowerCase().replace(/[-.]bin$/, '');
-}
-
-async function pactl(...args) {
-    const proc = Gio.Subprocess.new(['pactl', '-f', 'json', ...args],
-        Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE);
-    const [stdout] = await proc.communicate_utf8_async(null, null);
-    if (!proc.get_successful())
-        throw new Error(`pactl ${args.join(' ')} failed`);
-    return JSON.parse(stdout);
-}
 
 export const MicInUse = GObject.registerClass(
 class MicInUse extends PanelMenu.Button {

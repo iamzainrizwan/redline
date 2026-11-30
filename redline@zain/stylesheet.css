@@ -363,3 +363,14 @@
   background-color: #cc2222;
   border-color: #cc2222;
 }
+
+/* per-app volume sliders in quick settings (mixer.js): the app's name
+   stands in for the icon and mutes it on click */
+.redline-app-name {
+  color: #e0e0e0;
+  min-width: 5.5em;
+}
+
+.redline-app-name:muted {
+  color: #666666;
+}

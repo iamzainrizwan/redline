@@ -43,7 +43,9 @@ Left to right:
 - **Quick settings and the clock:** GNOME's own, moved to the far right like
   tmux's clock and restyled. Their status icons are kept quiet: no night
   light, mic or notification icons, Wi-Fi only when the signal is poor, volume
-  only when muted.
+  only when muted. Under the volume slider, one slider per app playing
+  sound (named by its binary: `librewolf`, `spotify`, `discord`); click the
+  name to mute that app.
 
 It also pops GNOME's OSD box (the volume one) when the keyboard layout
 changes, and when a script asks it to with [`redline-osd`](#redline-osd).

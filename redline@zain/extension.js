@@ -9,7 +9,8 @@
 //
 // Only the segments are new. Quick settings and the calendar menu are
 // GNOME's own (the clock is moved from the centre to the far right); the
-// stylesheet.css (and, on my machine, the rice shell theme) restyle them, and gateIcon() keeps
+// stylesheet.css (and, on my machine, the rice shell theme) restyle them, mixer.js adds
+// per-app volume sliders to quick settings, and gateIcon() keeps
 // their status icons quiet: no night light, mic privacy icon or
 // notification bell, wifi only
 // when the connection is poor or down, volume only when muted. Colours are
@@ -31,6 +32,7 @@ import {Battery} from './battery.js';
 import {Live, MicInUse, MicOff} from './live.js';
 import {LayoutOsd} from './layoutosd.js';
 import {Osd} from './osd.js';
+import {AppMixer} from './mixer.js';
 import {gateIcon} from './util.js';
 
 // network icons that need no attention: strong wifi, a working cable
@@ -175,6 +177,9 @@ export default class RedlineExtension extends Extension {
                     icon => !GOOD_NETWORK.test(icon)));
             }
             this._addQuickSettingsHandle(qs);
+            // per-app volume sliders under the output one
+            const mixer = new AppMixer(qs);
+            this._ungates.push(() => mixer.destroy());
             return;
         }
         if (attempt >= 20)

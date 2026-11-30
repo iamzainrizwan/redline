@@ -5,6 +5,8 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+Gio._promisify(Gio.Subprocess.prototype, 'communicate_utf8_async');
+
 export function truncate(text, max) {
     return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }
@@ -118,4 +120,18 @@ export function gateIcon(icon, show, truth = null) {
         ids.forEach(id => icon.disconnect(id));
         icon.visible = truth?.() ?? wanted;
     };
+}
+
+// "Discord" → "discord", "zen-bin" → "zen"
+export function appName(binary) {
+    return binary.toLowerCase().replace(/[-.]bin$/, '');
+}
+
+export async function pactl(...args) {
+    const proc = Gio.Subprocess.new(['pactl', '-f', 'json', ...args],
+        Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE);
+    const [stdout] = await proc.communicate_utf8_async(null, null);
+    if (!proc.get_successful())
+        throw new Error(`pactl ${args.join(' ')} failed`);
+    return JSON.parse(stdout);
 }
