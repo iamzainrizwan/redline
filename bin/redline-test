@@ -24,7 +24,9 @@
 #                              alerts on (threshold 0) and the live /
 #                              mic off tags. The headphones are Nothing
 #                              buds, so with HOVER=redline-devices the buds
-#                              card shows (a fake bin/buds, in nc mid)
+#                              card shows (a fake bin/buds, in nc mid).
+#                              A fake keyboard backlight file (60%) gives
+#                              quick settings its keyboard slider
 #   REDLINE_TEST_CALENDAR=1 redline-test
 #                            → the tag on its calendar source, fed by a fake
 #                              GNOME calendar server: an event that ended,
@@ -429,6 +431,8 @@ python3 -I $T/fake-player.py &
 if [[ -n "${REDLINE_TEST_UPOWER:-}" ]]; then
   python3 -I $T/fake-upower.py &
   export REDLINE_UPOWER_BUS=session REDLINE_HOT_PERCENT=0 REDLINE_BUDS=${REDLINE_BUDS:-$T/fake-buds}
+  echo 153 > $T/kbd-brightness
+  export REDLINE_KBDLIGHT=$T/kbd-brightness
 fi
 if [[ -n "${REDLINE_TEST_CALENDAR:-}" ]]; then
   python3 -I $T/fake-calendar.py &

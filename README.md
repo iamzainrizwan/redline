@@ -46,7 +46,10 @@ Left to right:
   light, mic or notification icons, Wi-Fi only when the signal is poor, volume
   only when muted. Under the volume slider, one slider per app playing
   sound (named by its binary: `librewolf`, `spotify`, `discord`); click the
-  name to mute that app. Split toggles (Wi-Fi, Bluetooth) are one flat colour,
+  name to mute that app. Under the screen brightness slider, one for the
+  keyboard backlight (a Razer Blade's, through the openrazer `razerkbd`
+  driver, which GNOME's UPower toggle can't see); click its icon to turn it
+  off or back on. Split toggles (Wi-Fi, Bluetooth) are one flat colour,
   without GNOME's lighter arrow half.
 
 It also pops GNOME's OSD box (the volume one) when the keyboard layout
@@ -133,6 +136,7 @@ The extension reads these from GNOME Shell's environment (set them in
 | `REDLINE_BUDS` | `buds` on `PATH`, else `~/.local/bin/buds` | the script the buds card runs |
 | `REDLINE_HOT_PERCENT` | `85` | the cpu/mem alert threshold |
 | `REDLINE_UPOWER_BUS` | the system bus | `session` reads UPower off the session bus (the test's fake) |
+| `REDLINE_KBDLIGHT` | the `razerkbd` device's `matrix_brightness` | the keyboard backlight file (0..255) the slider reads and writes |
 | `REDLINE_OSD_FILE` | `$XDG_RUNTIME_DIR/redline-osd` | the file `redline-osd` writes and the bar watches |
 
 ## Testing
@@ -149,7 +153,7 @@ Environment variables add fakes:
 
 | Variable | What it does |
 | --- | --- |
-| `REDLINE_TEST_UPOWER=1` | a fake battery, headphones and mouse; forces the cpu/mem alerts and live/mic tags on |
+| `REDLINE_TEST_UPOWER=1` | a fake battery, headphones and mouse; forces the cpu/mem alerts and live/mic tags on; a fake keyboard backlight at 60% |
 | `REDLINE_TEST_CALENDAR=1` | a fake calendar server with four events today, on the calendar tag |
 | `REDLINE_TEST_TRACK='title'` | the fake player's track title |
 | `REDLINE_TEST_HOVER=<role>` | draw that panel item hovered (`redline-tag`, `redline-nowplaying`, `dateMenu`) |
