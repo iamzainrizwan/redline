@@ -35,6 +35,7 @@ import {LayoutOsd} from './layoutosd.js';
 import {Osd} from './osd.js';
 import {AppMixer} from './mixer.js';
 import {KbdLight} from './kbdlight.js';
+import {Desk} from './desk.js';
 import {gateIcon} from './util.js';
 
 // network icons that need no attention: strong wifi, a working cable
@@ -62,6 +63,8 @@ export default class RedlineExtension extends Extension {
             Main.panel.addToStatusArea(role, new Segment(), position, box));
         this._layoutOsd = new LayoutOsd();
         this._osd = new Osd();
+        // focus for cmatrix-saver's desk window, over D-Bus (desk.js)
+        this._desk = new Desk();
 
         // the tag opens the overview instead
         Main.panel.statusArea.activities.container.hide();
@@ -117,6 +120,8 @@ export default class RedlineExtension extends Extension {
         this._layoutOsd = null;
         this._osd.destroy();
         this._osd = null;
+        this._desk.destroy();
+        this._desk = null;
 
         Main.panel.statusArea.activities.container.show();
 
