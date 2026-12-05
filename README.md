@@ -1,4 +1,8 @@
-# redline
+<p align="center">
+  <img src="assets/logo.svg" width="112" alt="redline logo">
+</p>
+
+<h1 align="center">redline</h1>
 
 A GNOME Shell extension that turns the top bar into something like tmux's
 status line: a tag block on the left, workspaces as tmux windows, the focused
