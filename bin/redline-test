@@ -14,6 +14,9 @@
 #                              screen up in screen.png
 #   REDLINE_TEST_OPEN=quickSettings redline-test
 #                            → same, with that item's menu open
+#   REDLINE_TEST_OPEN=quickSettings:volume redline-test
+#                            → quick settings with the output slider's
+#                              menu (the per-app sliders) open
 #   REDLINE_TEST_TRACK='a long title' redline-test
 #                            → the fake player's track title (with
 #                              HOVER=redline-nowplaying: the track card)
@@ -131,9 +134,14 @@ export default class extends Extension {
             'clock box: ' + clockBox.get_children().map(c => \`\${c.constructor.name}\${c.visible ? '' : '(hidden)'}\`).join(' | '),
         ].join('\n') + '\n');
 
-        const open = GLib.getenv('REDLINE_TEST_OPEN');
+        const [open, sub] = (GLib.getenv('REDLINE_TEST_OPEN') ?? '').split(':');
         if (open)
             bar[open]?.menu.open(false);
+        if (sub === 'volume') {
+            await pause(500);
+            bar.quickSettings._volumeOutput.quickSettingsItems[0].menu.open(false);
+            await pause(800);
+        }
         const show = GLib.getenv('REDLINE_TEST_SHOW');
         if (show === 'overview')
             Main.overview.show();

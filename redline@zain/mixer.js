@@ -1,6 +1,8 @@
 // Per-app volume in quick settings: one slider per app that has a playback
-// stream open (librewolf, spotify, discord, ...), right under GNOME's output
-// slider. Each is named by its process binary (from pactl, like the mic tag
+// stream open (librewolf, spotify, discord, ...), inside the output slider's
+// arrow menu so they're one click away instead of always on show. The arrow
+// shows while any app is playing (or there's more than one output device,
+// GNOME's own reason for it); the device list only shows when there's a choice. Each is named by its process binary (from pactl, like the mic tag
 // in live.js) instead of an icon; clicking the name mutes that app. An app
 // with several streams (a browser with two tabs playing) gets one slider
 // that moves them all. Sliders come and go with the streams.
@@ -12,6 +14,7 @@ import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import St from 'gi://St';
 
+import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {QuickSlider} from 'resource:///org/gnome/shell/ui/quickSettings.js';
 import {getMixerControl} from 'resource:///org/gnome/shell/ui/status/volume.js';
 
@@ -20,19 +23,11 @@ import {appName, pactlStreams, streamName} from './util.js';
 // apps that only open a stream to draw a meter or play feedback
 const SKIP_APPS = ['org.gnome.VolumeControl', 'org.PulseAudio.pavucontrol',
     'pavucontrol', 'gnome-control-center', 'org.gnome.Shell'];
-const N_COLUMNS = 2; // quick settings' grid width (panel.js)
-
 const AppSlider = GObject.registerClass(
 class AppSlider extends QuickSlider {
     _init(control, name) {
         super._init({icon_reactive: true});
         this.add_style_class_name('redline-app-slider');
-        // no device menu, but keep its arrow's room (invisible) so the slider
-        // ends line up with GNOME's output slider above
-        this.menuEnabled = true;
-        this._menuButton.opacity = 0;
-        this._menuButton.reactive = false;
-        this._menuButton.can_focus = false;
         this._control = control;
         this._streams = [];
 
@@ -114,10 +109,15 @@ class AppSlider extends QuickSlider {
 
 export class AppMixer {
     constructor(qs) {
-        this._menu = qs.menu;
-        // the mic slider follows the output one; ours go between them
-        this._anchor = qs._volumeInput.quickSettingsItems[0];
+        this._out = qs._volumeOutput.quickSettingsItems[0];
+        this._section = new PopupMenu.PopupMenuSection();
+        this._out.menu.addMenuItem(this._section, 0);
         this._sliders = new Map();
+        // GNOME's _sync sets the arrow from the device count alone; ours runs after it
+        this._out._sync = () => {
+            Object.getPrototypeOf(this._out)._sync.call(this._out);
+            this._syncMenu();
+        };
         this._control = getMixerControl();
         this._control.connectObject(
             'stream-added', () => this._queue(),
@@ -132,8 +132,19 @@ export class AppMixer {
         this._control.disconnectObject(this);
         if (this._idle)
             GLib.source_remove(this._idle);
-        this._sliders.forEach(s => s.destroy());
         this._sliders.clear();
+        this._section.destroy();
+        delete this._out._sync;
+        this._out._deviceSection.actor.visible = true;
+        this._out._sync();
+    }
+
+    _syncMenu() {
+        const devices = this._out._deviceItems.size > 1;
+        this._out._deviceSection.actor.visible = devices;
+        this._out.menuEnabled = devices || this._sliders.size > 0;
+        if (!this._out.menuEnabled)
+            this._out.menu.close();
     }
 
     // a burst of stream signals → one check
@@ -170,18 +181,19 @@ export class AppMixer {
                 this._sliders.delete(name);
             }
         }
-        const grid = this._anchor.get_parent();
+        const box = this._section.box;
         for (const name of [...groups.keys()].sort()) {
             let slider = this._sliders.get(name);
             if (!slider) {
                 slider = new AppSlider(this._control, name);
-                this._menu.insertItemBefore(slider, this._anchor, N_COLUMNS);
+                box.add_child(slider);
                 this._sliders.set(name, slider);
             }
             slider.streams = groups.get(name);
-            // sorted: each lands last, just above the mic slider
-            grid.set_child_below_sibling(slider, this._anchor);
+            // sorted: each moves to the end in turn
+            box.set_child_above_sibling(slider, null);
         }
+        this._syncMenu();
     }
 }
 

@@ -48,9 +48,12 @@ Left to right:
 - **Quick settings and the clock:** GNOME's own, moved to the far right like
   tmux's clock and restyled. Their status icons are kept quiet: no night
   light, mic or notification icons, Wi-Fi only when the signal is poor, volume
-  only when muted. Under the volume slider, one slider per app playing
+  only when muted. The volume slider's arrow opens one slider per app playing
   sound (named by its binary: `librewolf`, `spotify`, `discord`); click the
-  name to mute that app. Under the screen brightness slider, one for the
+  name to mute that app. With [Soft Brightness Plus](https://extensions.gnome.org/extension/5943/soft-brightness-plus/)
+  enabled, the screen brightness slider is one slider for both: the backlight
+  over most of its range, then the extension's overlay below the backlight's
+  floor (its own second slider is hidden). Under it, one for the
   keyboard backlight (a Razer Blade's, through the openrazer `razerkbd`
   driver, which GNOME's UPower toggle can't see); click its icon to turn it
   off or back on. Split toggles (Wi-Fi, Bluetooth) are one flat colour,
@@ -161,7 +164,7 @@ Environment variables add fakes:
 | `REDLINE_TEST_CALENDAR=1` | a fake calendar server with four events today, on the calendar tag |
 | `REDLINE_TEST_TRACK='title'` | the fake player's track title |
 | `REDLINE_TEST_HOVER=<role>` | draw that panel item hovered (`redline-tag`, `redline-nowplaying`, `dateMenu`) |
-| `REDLINE_TEST_OPEN=<role>` | open that item's menu (`quickSettings`) |
+| `REDLINE_TEST_OPEN=<role>` | open that item's menu (`quickSettings`; `quickSettings:volume` also opens the output slider's menu, where the per-app sliders live) |
 | `REDLINE_TEST_SHOW=overview\|apps\|lock` | screenshot with the overview, app grid or lock screen up |
 
 The isolation only holds because the XDG variables are set before

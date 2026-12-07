@@ -35,6 +35,7 @@ import {LayoutOsd} from './layoutosd.js';
 import {Osd} from './osd.js';
 import {AppMixer} from './mixer.js';
 import {KbdLight} from './kbdlight.js';
+import {MergedBrightness} from './brightness.js';
 import {Desk} from './desk.js';
 import {gateIcon} from './util.js';
 
@@ -206,9 +207,12 @@ export default class RedlineExtension extends Extension {
             }
             this._addQuickSettingsHandle(qs);
             this._flattenToggleArrows(qs);
-            // per-app volume sliders under the output one
+            // per-app volume sliders in the output slider's arrow menu
             const mixer = new AppMixer(qs);
             this._ungates.push(() => mixer.destroy());
+            // one brightness slider: backlight, then Soft Brightness Plus's overlay below it
+            const brightness = new MergedBrightness(qs);
+            this._ungates.push(() => brightness.destroy());
             // the Razer keyboard's backlight under the screen brightness one
             const kbdLight = new KbdLight(qs);
             this._ungates.push(() => kbdLight.destroy());
