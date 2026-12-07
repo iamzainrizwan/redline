@@ -36,6 +36,7 @@ import {Osd} from './osd.js';
 import {AppMixer} from './mixer.js';
 import {KbdLight} from './kbdlight.js';
 import {MergedBrightness} from './brightness.js';
+import {compactQuickSettings} from './qspanel.js';
 import {Desk} from './desk.js';
 import {gateIcon} from './util.js';
 
@@ -207,6 +208,8 @@ export default class RedlineExtension extends Extension {
             }
             this._addQuickSettingsHandle(qs);
             this._flattenToggleArrows(qs);
+            // compact toggle tiles, no Dark Style or screenshot button, aligned sliders
+            this._ungates.push(compactQuickSettings(qs));
             // per-app volume sliders in the output slider's arrow menu
             const mixer = new AppMixer(qs);
             this._ungates.push(() => mixer.destroy());

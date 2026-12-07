@@ -56,8 +56,14 @@ Left to right:
   floor (its own second slider is hidden). Under it, one for the
   keyboard backlight (a Razer Blade's, through the openrazer `razerkbd`
   driver, which GNOME's UPower toggle can't see); click its icon to turn it
-  off or back on. Split toggles (Wi-Fi, Bluetooth) are one flat colour,
-  without GNOME's lighter arrow half.
+  off or back on. Toggles are compact square tiles, four to a row (icon,
+  plus a flat arrow for ones with a menu, whose header names them); Dark Style
+  and the header's screenshot button are hidden, and every slider keeps
+  room for an arrow so their ends line up in every state. The volume arrow
+  turns red while an app in its menu is muted.
+- **Spacing:** every segment sits 16px from the next, edge to edge, whether
+  the edge is text or a red block, and buttons never squeeze when the bar
+  is full (the title ellipsizes instead).
 
 It also pops GNOME's OSD box (the volume one) when the keyboard layout
 changes, and when a script asks it to with [`redline-osd`](#redline-osd).
@@ -165,6 +171,7 @@ Environment variables add fakes:
 | `REDLINE_TEST_TRACK='title'` | the fake player's track title |
 | `REDLINE_TEST_HOVER=<role>` | draw that panel item hovered (`redline-tag`, `redline-nowplaying`, `dateMenu`) |
 | `REDLINE_TEST_OPEN=<role>` | open that item's menu (`quickSettings`; `quickSettings:volume` also opens the output slider's menu, where the per-app sliders live) |
+| `REDLINE_TEST_TOGGLES=<n>` | with `REDLINE_TEST_OPEN=quickSettings`: how many fake toggles (Bluetooth, Night Light, GSConnect, Airplane Mode, Power Mode) fill the grid; default 4 |
 | `REDLINE_TEST_SHOW=overview\|apps\|lock` | screenshot with the overview, app grid or lock screen up |
 
 The isolation only holds because the XDG variables are set before

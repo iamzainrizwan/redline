@@ -75,6 +75,7 @@ class AppSlider extends QuickSlider {
             this._name.add_style_pseudo_class('muted');
         else
             this._name.remove_style_pseudo_class('muted');
+        this.onSync?.();
     }
 
     // GNOME's StreamSlider rule: dragged to the bottom means muted
@@ -136,10 +137,21 @@ export class AppMixer {
         this._section.destroy();
         delete this._out._sync;
         this._out._deviceSection.actor.visible = true;
+        this._out._menuButton.remove_style_class_name('redline-app-muted');
         this._out._sync();
     }
 
+    // the arrow goes red while any app in its menu is muted
+    _syncMuted() {
+        const button = this._out._menuButton;
+        if ([...this._sliders.values()].some(s => s._muted))
+            button.add_style_class_name('redline-app-muted');
+        else
+            button.remove_style_class_name('redline-app-muted');
+    }
+
     _syncMenu() {
+        this._syncMuted();
         const devices = this._out._deviceItems.size > 1;
         this._out._deviceSection.actor.visible = devices;
         this._out.menuEnabled = devices || this._sliders.size > 0;
@@ -186,6 +198,7 @@ export class AppMixer {
             let slider = this._sliders.get(name);
             if (!slider) {
                 slider = new AppSlider(this._control, name);
+                slider.onSync = () => this._syncMuted();
                 box.add_child(slider);
                 this._sliders.set(name, slider);
             }

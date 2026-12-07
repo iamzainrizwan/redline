@@ -18,8 +18,11 @@
   font-weight: normal;
   color: #e0e0e0;
   box-shadow: none;
+  /* never squeezed: GNOME shrinks crowded buttons towards the minimum, which
+   * left text segments closer together than the alert blocks (fixed margins)
+   * whenever the bar was full; the title ellipsizes instead */
   -natural-hpadding: 8px;
-  -minimum-hpadding: 4px;
+  -minimum-hpadding: 8px;
 }
 
 #panel .panel-button:hover,
@@ -146,23 +149,28 @@
   color: #444444;
 }
 
-/* live / rec 0:42 / mic off — loud red blocks */
+/* live / rec 0:42 / mic off — loud red blocks. Segments sit 16px apart
+ * edge to edge: text has 8px of button padding each side, a block shows its
+ * padding as red, so a block needs 8px of margin on both sides to match
+ * (two blocks side by side, 16px apart) */
 #panel .panel-button.redline-alert {
   background-color: #cc2222;
   color: #000000;
   font-weight: bold;
   margin-left: 8px;
+  margin-right: 8px;
 }
 
 #panel .panel-button.redline-alert:hover {
   background-color: #e03333;
 }
 
-/* 1 [2] 3 */
+/* 1 [2] 3 — the button's 8px padding like every segment, so the active
+ * block sits 16px from its neighbours like the alert blocks */
 #panel .panel-button.redline-workspaces,
 #panel .panel-button.redline-workspaces:hover {
   background-color: transparent;
-  -natural-hpadding: 4px;
+  -natural-hpadding: 8px;
 }
 
 .redline-ws {
@@ -369,8 +377,38 @@
 .redline-app-name {
   color: #e0e0e0;
   min-width: 5.5em;
+  max-width: 5.5em;
 }
 
 .redline-app-name:muted {
   color: #666666;
+}
+
+/* quick settings toggles as compact tiles, four to a row (qspanel.js);
+   two classes each to beat GNOME's 12em toggle width and padding */
+.quick-toggle.redline-qs-tile,
+.quick-menu-toggle.redline-qs-tile {
+  min-width: 0;
+  max-width: none;
+}
+
+.quick-toggle.redline-qs-tile-contents > StBoxLayout,
+.quick-toggle.redline-qs-tile-contents:ltr > StBoxLayout,
+.quick-toggle.redline-qs-tile-contents:rtl > StBoxLayout {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.quick-menu-toggle.redline-qs-tile .quick-toggle-arrow {
+  padding: 0 8px;
+}
+
+/* the header row (battery, settings, lock, power) a size down */
+.quick-settings .redline-qs-header .icon-button {
+  padding: 8px;
+}
+
+/* the volume arrow while an app is muted in its menu (mixer.js) */
+.quick-slider .icon-button.redline-app-muted {
+  color: #ff4444;
 }

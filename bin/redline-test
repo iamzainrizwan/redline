@@ -14,6 +14,8 @@
 #                              screen up in screen.png
 #   REDLINE_TEST_OPEN=quickSettings redline-test
 #                            → same, with that item's menu open
+#                              (plus REDLINE_TEST_TOGGLES fake toggles,
+#                              default 4, for a laptop-full toggle grid)
 #   REDLINE_TEST_OPEN=quickSettings:volume redline-test
 #                            → quick settings with the output slider's
 #                              menu (the per-app sliders) open
@@ -64,6 +66,7 @@ import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import {QuickMenuToggle, QuickToggle} from 'resource:///org/gnome/shell/ui/quickSettings.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 Gio._promisify(Shell.Screenshot.prototype, 'screenshot_area');
@@ -135,6 +138,19 @@ export default class extends Extension {
         ].join('\n') + '\n');
 
         const [open, sub] = (GLib.getenv('REDLINE_TEST_OPEN') ?? '').split(':');
+        // the test bus has no bluez, gsd-color or GSConnect: stand-ins so the
+        // toggle grid is as full as the laptop's (N of them, default 4)
+        const nFake = Number(GLib.getenv('REDLINE_TEST_TOGGLES') ?? 4);
+        if (open === 'quickSettings') {
+            const fakes = [
+                new QuickMenuToggle({title: 'Bluetooth', iconName: 'bluetooth-active-symbolic', checked: true}),
+                new QuickToggle({title: 'Night Light', iconName: 'night-light-symbolic', checked: true}),
+                new QuickMenuToggle({title: 'GSConnect', subtitle: 'Phone', iconName: 'smartphone-symbolic', checked: true}),
+                new QuickToggle({title: 'Airplane Mode', iconName: 'airplane-mode-symbolic'}),
+                new QuickToggle({title: 'Power Mode', iconName: 'power-profile-balanced-symbolic'}),
+            ].slice(0, nFake);
+            fakes.forEach(t => bar.quickSettings.menu.addItem(t));
+        }
         if (open)
             bar[open]?.menu.open(false);
         if (sub === 'volume') {
